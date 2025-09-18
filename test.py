@@ -6,11 +6,18 @@ import asyncio
 from typing import List, Dict, Any, Optional
 from datetime import datetime
 import json
+# from headers import get_fresh_headers
+import asyncio
+import httpx
+from playwright.async_api import async_playwright
+
 
 app = FastAPI(title="Sports Betting Dashboard", version="1.0.0")
 
 # Configuration
-BASE_URL = "https://1xbetbd.com/LineFeed"
+# BASE_URL = "https://1xbet.com/LineFeed"
+# BASE_URL = "https://1xbetbd.com/service-api/LiveFeed"
+BASE_URL = "https://tepowue7.xyz/service-api/LineFeed"
 DEFAULT_PARAMS = {
     "lng": "en",
     "tf": "2200000", 
@@ -31,41 +38,95 @@ BROWSER_HEADERS = {
 
 class SportsDataService:
     # def __init__(self):
-    #     self.client = httpx.AsyncClient(timeout=30.0)
-    
-    # async def get_sports_categories(self) -> Dict[str, Any]:
-    #     """Fetch sports categories from GetSportsShortZip API"""
-    #     url = f"{BASE_URL}/GetSportsShortZip"
-    #     params = {
-    #         "sports": "66",
-    #         **DEFAULT_PARAMS,
-    #         "groupChamps": "true"
-    #     }
-        
-    #     try:
-    #         response = await self.client.get(url, params=params)
-    #         response.raise_for_status()
-    #         return response.json()
-    #     except Exception as e:
-    #         raise HTTPException(status_code=500, detail=f"Error fetching sports categories: {str(e)}")
-    
-    # # async def get_live_events(self, sport_id: int = 66, count: int = 50) -> Dict[str, Any]:
-    # #     """Fetch live events from Get1x2_VZip API"""
-    # #     url = f"{BASE_URL}/Get1x2_VZip"
-    # #     params = {
-    # #         "sports": str(sport_id),
-    # #         "count": str(count),
-    # #         "mode": "4",
-    # #         "getEmpty": "true",
-    # #         **DEFAULT_PARAMS
-    # #     }
-        
-    # #     try:
-    # #         response = await self.client.get(url, params=params)
-    # #         response.raise_for_status()
-    # #         return response.json()
-    # #     except Exception as e:
-    # #         raise HTTPException(status_code=500, detail=f"Error fetching live events: {str(e)}")
+        # Create one persistent async client with browser headers
+        # self.client = httpx.AsyncClient(
+        #     timeout=30.0,
+        #     headers={
+        #         "Accept": "application/json, text/plain, */*",
+        #         "Accept-Encoding": "gzip, deflate, br, zstd",
+        #         "Accept-Language": "en-US,en;q=0.9,bn;q=0.8",
+        #         "Content-Type": "application/json",
+        #         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+        #         "Accept": "application/json, text/javascript, */*; q=0.01",
+        #         "Accept-Language": "en-US,en;q=0.9",
+        #         "Referer": "https://1xbetbd.com/",
+        #         "X-Requested-With": "XMLHttpRequest"
+        #     }
+        # )
+
+        # headers = get_fresh_headers()
+        # self.client = httpx.AsyncClient(
+        #     timeout=30.0,
+        #     headers=headers
+        # )
+    def __init__(self):
+        self.client = None
+
+    async def _capture_browser_headers(self):
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True)
+            context = await browser.new_context()
+            page = await context.new_page()
+
+            captured_headers = None
+
+            async def capture_request(route, request):
+                nonlocal captured_headers
+                if "Get1x2_VZip" in request.url:
+                    captured_headers = dict(request.headers)
+                    print("✅ Captured headers from:", request.url)
+                await route.continue_()
+
+            await context.route("**/*", capture_request)
+
+            await page.goto("https://1xbetbd.com/en/live/cricket", wait_until="networkidle")
+
+            # Wait up to 10 seconds for the API call
+            for _ in range(100):
+                if captured_headers:
+                    break
+                await asyncio.sleep(0.1)
+
+            await browser.close()
+
+        if not captured_headers:
+            raise RuntimeError("Could not capture headers from browser request.")
+
+        # Remove HTTP/2 pseudo-headers that httpx can't send
+        for h in [":authority", ":method", ":path", ":scheme"]:
+            captured_headers.pop(h, None)
+
+        return captured_headers
+
+    async def init_client(self):
+        headers = await self._capture_browser_headers()
+        self.client = httpx.AsyncClient(headers=headers)
+
+    async def get_live_events(self, sport_id: int = 66, count: int = 50):
+        if not self.client:
+            raise RuntimeError("HTTP client not initialized. Call init_client() first.")
+
+        params = {
+            "sports": str(sport_id),
+            "count": str(count),
+            "lng": "en",
+            "tf": "2200000",
+            "tz": "6",
+            "mode": "4",
+            "country": "19",
+            "getEmpty": "true",
+            "virtualSports": "true",
+            "gr": "925"
+        }
+        try:
+            response = await self.client.get(f"{BASE_URL}/Get1x2_VZip", params=params)
+            response.raise_for_status()
+            return response.json()
+        except httpx.HTTPStatusError as e:
+            raise HTTPException(status_code=e.response.status_code, detail=f"Upstream returned {e.response.status_code}: {e.response.text}")
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Error fetching live events: {str(e)}")
+
 
     # async def get_live_events(self, sport_id: int = 66, count: int = 50) -> Dict[str, Any]:
     #     """Fetch live events from Get1x2_VZip API"""
@@ -73,30 +134,40 @@ class SportsDataService:
     #     params = {
     #         "sports": str(sport_id),
     #         "count": str(count),
+    #         "lng": "en",
+    #         "tf": "2200000",
+    #         "tz": "6",
     #         "mode": "4",
+    #         "country": "19",
     #         "getEmpty": "true",
-    #         **DEFAULT_PARAMS
+    #         "virtualSports": "true",
+    #         "gr": "925"
     #     }
-
     #     try:
-    #         response = await self.client.get(url, params=params, headers=BROWSER_HEADERS)
+    #         response = await self.client.get(url, params=params)
     #         response.raise_for_status()
     #         return response.json()
     #     except Exception as e:
     #         raise HTTPException(status_code=500, detail=f"Error fetching live events: {str(e)}")
-
-    def __init__(self):
-        # Create one persistent async client with browser headers
-        self.client = httpx.AsyncClient(
-            timeout=30.0,
-            headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                "Accept": "application/json, text/javascript, */*; q=0.01",
-                "Accept-Language": "en-US,en;q=0.9",
-                "Referer": "https://1xbetbd.com/",
-                "X-Requested-With": "XMLHttpRequest"
-            }
-        )
+        # try:
+        #     response = await self.client.get(url, params=params)
+        #     response.raise_for_status()
+        #     return response.json()
+        # except httpx.HTTPStatusError as e:
+        #     raise HTTPException(
+        #         status_code=e.response.status_code,
+        #         detail=f"Upstream returned {e.response.status_code}: {e.response.text}"
+        #     )
+        # except httpx.RequestError as e:
+        #     raise HTTPException(
+        #         status_code=500,
+        #         detail=f"Request error: {repr(e)}"
+        #     )
+        # except Exception as e:
+        #     raise HTTPException(
+        #         status_code=500,
+        #         detail=f"Unexpected error: {repr(e)}"
+        #     )
 
     async def get_sports_categories(self, sport_id: int) -> Dict[str, Any]:
         url = f"{BASE_URL}/GetSportsShortZip"
@@ -111,30 +182,6 @@ class SportsDataService:
             return response.json()
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error fetching sports categories: {str(e)}")
-
-    async def get_live_events(self, sport_id: int = 66, count: int = 50) -> Dict[str, Any]:
-        """Fetch live events from Get1x2_VZip API"""
-        url = f"{BASE_URL}/Get1x2_VZip"
-        params = {
-            "sports": str(sport_id),
-            "count": str(count),
-            "lng": "en",
-            "tf": "2200000",
-            "tz": "6",
-            "mode": "4",
-            "country": "19",
-            "getEmpty": "true",
-            "virtualSports": "true",
-            "gr": "925"
-        }
-        try:
-            response = await self.client.get(url, params=params)
-            response.raise_for_status()
-            return response.json()
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Error fetching live events: {str(e)}")
-
-
     
     async def get_combined_data(self, sport_id: int = 66) -> Dict[str, Any]:
         try:
@@ -525,6 +572,10 @@ async def dashboard():
     </html>
     """
     return HTMLResponse(content=html_content)
+
+@app.on_event("startup")
+async def startup_event():
+    await sports_service.init_client()
 
 @app.get("/api/dashboard-data")
 async def get_dashboard_data(sport_id: int = 66):

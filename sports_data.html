@@ -1,0 +1,2199 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Betting Data Display</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+        
+        .section {
+            background: white;
+            margin-bottom: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .section-header {
+            background: #667eea;
+            color: white;
+            padding: 1rem 1.5rem;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+        }
+        
+        .live-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #ff4757;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .match-card {
+            border-bottom: 1px solid #eee;
+            padding: 1.5rem;
+            transition: background 0.2s;
+        }
+        
+        .match-card:hover { background: #f8f9fa; }
+        .match-card:last-child { border-bottom: none; }
+        
+        .match-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .teams {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+        
+        .team {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 120px;
+        }
+        
+        .team-logo {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+        
+        .vs { 
+            font-weight: bold; 
+            color: #666;
+            margin: 0 1rem;
+        }
+        
+        .match-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.5rem;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        
+        .live-status {
+            background: #ff4757;
+            color: white;
+            padding: 0.3rem 0.6rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .live-score {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2ed573;
+        }
+        
+        .odds-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .odds-section {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: flex-start;
+        }
+        
+        .odds-section-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-right: 1rem;
+            min-width: 80px;
+            font-size: 0.9rem;
+            align-self: center;
+        }
+        
+        .main-odds { border-left: 3px solid #667eea; padding-left: 0.5rem; }
+        .total-odds { border-left: 3px solid #2ed573; padding-left: 0.5rem; }
+        .handicap-odds { border-left: 3px solid #ff6b6b; padding-left: 0.5rem; }
+        .double-odds { border-left: 3px solid #4ecdc4; padding-left: 0.5rem; }
+        .btts-odds { border-left: 3px solid #ffe66d; padding-left: 0.5rem; }
+        .fh-odds { border-left: 3px solid #ff9ff3; padding-left: 0.5rem; }
+        .cs-odds { border-left: 3px solid #54a0ff; padding-left: 0.5rem; }
+        
+        .odd {
+            background: #f1f3f4;
+            padding: 0.5rem 0.8rem;
+            border-radius: 5px;
+            text-align: center;
+            min-width: 60px;
+            border: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        
+        .odd:hover {
+            background: #e8f5e8;
+            border-color: #4caf50;
+        }
+        
+        .odd-label {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 0.2rem;
+        }
+        
+        .odd-value {
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background: #f8f9fa;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+        
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .refresh-btn:hover { background: #5a67d8; }
+        
+        .timestamp {
+            text-align: center;
+            color: #666;
+            font-size: 0.9rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Sports Betting Data Display</h1>
+            <p>Live matches and upcoming games</p>
+            <button class="refresh-btn" onclick="location.reload()">🔄 Refresh Data</button>
+        </div>
+        
+        <div class="section">
+            <div class="section-header">
+                <span class="live-indicator"></span>
+                LIVE MATCHES (19)
+            </div>
+            <div class="matches-container">
+                
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>United Villagers</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Mumbai Warriors</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 33:01</span>
+                    </div>
+                    
+                    <div class="live-score">1:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Mumbai. Super Division</div>
+                        <div>🌍 India</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +8 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.65</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">4.15</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.05</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.68</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.33</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3.05</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e306/f4a509854f3100169ef930a6dc871d899b216a98.png?1758177900" alt="Logo">
+                                <span>Biik Kazygurt (w)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e12/fce112ecdbba8e0e034713f99bf0fdf145690b2c.png?1758177900" alt="Logo">
+                                <span>Grasshoppers Zurich (w)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 45:32</span>
+                    </div>
+                    
+                    <div class="live-score">1:2</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 UEFA Europa Cup. Women. Qualification. Semi-finals. Second  leg</div>
+                        <div>🌍 Clubs</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +10 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">16</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">5.4</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.2</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.83</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.78</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.92</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Rebels</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e262/2281e5f6f1db24b8e1dd1520a6f1026300e70bc1.png?1758177900" alt="Logo">
+                                <span>SC Bengaluru</span>
+                            </div>
+                        </div>
+                        <span class="live-status">2nd_half 57:10</span>
+                    </div>
+                    
+                    <div class="live-score">0:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Super Division. Bangalore</div>
+                        <div>🌍 India</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +4 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">4.2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">1.92</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.85</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.5</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2.4</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.25</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.57</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Yantar-pro</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Djoker-pro</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 25:33</span>
+                    </div>
+                    
+                    <div class="live-score">0:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Tournament Liga PRO Keeperball 2x30 min</div>
+                        <div>🌍 Russia</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +16 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">3.1</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">2.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.55</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.73</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.05</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.68</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Tsenturion-pro</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Gladiator-pro</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 9:30</span>
+                    </div>
+                    
+                    <div class="live-score">0:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 3x3. Microfutsal. Open tournament Liga PRO. 2х10 min. Division A</div>
+                        <div>🌍 Russia</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +3 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.9</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">2.47</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.8</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.82</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.88</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>England (Jiraz)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Netherlands (siignstar)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">2nd_half 68:00</span>
+                    </div>
+                    
+                    <div class="live-score">1:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FC 25. United Esports Leagues. 2X3 min</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +10 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.22</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">4.5</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">25</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.07</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.67</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">4.9</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.14</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Germany (CXT)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Argentina (STILL1337)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 38:00</span>
+                    </div>
+                    
+                    <div class="live-score">0:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FC 25. H2H LIGA-3. 2x4 min. Khabarovsk</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +20 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">6</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.55</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.57</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.83</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.27</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3.4</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Hvostov (KIL) Benfica</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Evstafiev (SLR) Cologne</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half </span>
+                    </div>
+                    
+                    <div class="live-score">0:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FC 25. Liga Pro. Western Conference. Division ELITE. 2x6 min. Khabarovsk</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +25 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.75</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">4.9</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.96</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.85</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.85</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.6</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Argentina (Henry)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Italy (POLERMO)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half </span>
+                    </div>
+                    
+                    <div class="live-score">0:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FC 25. H2H LIGA-4. 2x4 min. Khabarovsk</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +26 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.75</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">4</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.15</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.59</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2.22</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.1</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.65</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Real Madrid (Wboy)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Athletic B (Bomb1to)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 17:00</span>
+                    </div>
+                    
+                    <div class="live-score">1:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FС 25. EsportsBattle. 2x4 min</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +10 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.8</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">4.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3.05</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.13</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.63</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.8</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Barcelona (Arcos)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Atletico M (Uncle)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half 17:00</span>
+                    </div>
+                    
+                    <div class="live-score">1:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FС 25. EsportsBattle. 2x4 min</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +10 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.62</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">4.2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">4.2</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.15</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.62</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.62</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.15</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Netherlands (siignstar)</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Argentina (Sheba)</span>
+                            </div>
+                        </div>
+                        <span class="live-status">1st_half </span>
+                    </div>
+                    
+                    <div class="live-score">0:0</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 FC 25. United Esports Leagues. 2X3 min</div>
+                        <div>🌍 Electronic games</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +27 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.07</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.55</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3.15</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.35</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.52</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.55</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.3</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e201/3fb5510d5aa1f17e5ee0bda756c05545ac5d8ecc.png?1758177900" alt="Logo">
+                                <span>Misolic F</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e22/48d55357b9cb05e02bc3b7b4b4f6f3d518231731.png?1758177900" alt="Logo">
+                                <span>Mpetshi Perricard G</span>
+                            </div>
+                        </div>
+                        <span class="live-status">3rd_set </span>
+                    </div>
+                    
+                    <div class="live-score">1:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Chengdu.Hard</div>
+                        <div>🌍 ATP</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +22 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">14</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.02</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">4.6</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.19</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">4.4</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e246/c6e5a6ba1242e5cbabebade4af77c80e0cf3e7bb.png?1758177900" alt="Logo">
+                                <span>Sonego L</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e211/2fdc597f5a59e264e082b2cfdd3a9f1ffb1642d9.png?1758177900" alt="Logo">
+                                <span>Cerundolo J M</span>
+                            </div>
+                        </div>
+                        <span class="live-status">3rd_set </span>
+                    </div>
+                    
+                    <div class="live-score">1:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Chengdu.Hard</div>
+                        <div>🌍 ATP</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +23 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.67</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.2</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2.15</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.75</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e43/7c216c13e7cefb57400fe85cb780cfcfa8e62e8f.png?1758177900" alt="Logo">
+                                <span>Thompson J</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e92/41213b1f1111779cdf4bb893a7cabf44a46f0763.png?1758177900" alt="Logo">
+                                <span>Tabilo A</span>
+                            </div>
+                        </div>
+                        <span class="live-status">2nd_set </span>
+                    </div>
+                    
+                    <div class="live-score">0:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Chengdu.Hard</div>
+                        <div>🌍 ATP</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +16 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">3.9</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.26</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.13</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.63</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.75</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.03</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e301/f34d5b77facc84b58e3dad02f04459e4bf264170.png?1758177900" alt="Logo">
+                                <span>Dzumhur D</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e301/752de2826b1138b61b4176e31ba4138be49e83dc.png?1758177900" alt="Logo">
+                                <span>Etcheverry T M</span>
+                            </div>
+                        </div>
+                        <span class="live-status">2nd_set </span>
+                    </div>
+                    
+                    <div class="live-score">0:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Hangzhou. Hard</div>
+                        <div>🌍 ATP</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +24 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">10</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.05</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2.15</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.75</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e283/8f668501d8baee504b22ba8cc2fb8fdb8feb9ad4.png?1758177900" alt="Logo">
+                                <span>Boisson L</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e271/878ac412e1548550ec7f5b306ce2055bcc401c99.png?1758177900" alt="Logo">
+                                <span>Alexandrova E</span>
+                            </div>
+                        </div>
+                        <span class="live-status">3rd_set </span>
+                    </div>
+                    
+                    <div class="live-score">1:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Seoul. Hard</div>
+                        <div>🌍 WTA</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +22 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">10</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.05</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.93</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.85</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Khromacheva I / Krueger A</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Mihalikova T / Nicholls O</span>
+                            </div>
+                        </div>
+                        <span class="live-status">2nd_set </span>
+                    </div>
+                    
+                    <div class="live-score">0:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Seoul. Doubles. Hard</div>
+                        <div>🌍 WTA</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +16 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.4</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.94</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.76</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.25</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.57</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                🏟️
+                                <span>Volkov Dmitriy</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                🏟️
+                                <span>Parypchik Dmitrii</span>
+                            </div>
+                        </div>
+                        <span class="live-status">2nd_set </span>
+                    </div>
+                    
+                    <div class="live-score">0:1</div>
+                    
+                    
+                    <div class="match-info">
+                        <div>🏆 Open tournament Liga Pro. Balashikha</div>
+                        <div>🌍 Russia</div>
+                        <div>⚽ Tennis</div>
+                        <div>🎲 +16 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">3</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.33</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.83</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.93</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.77</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="section-header">
+                📅 UPCOMING MATCHES (11)
+            </div>
+            <div class="matches-container">
+                
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e161/96eeb54d99038200f872f534b88c7febf39247d3.png?1758177900" alt="Logo">
+                                <span>Copenhagen</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e234/db0319e3fe125457a1098540497a45f4141a4472.png?1758177900" alt="Logo">
+                                <span>Bayer Leverkusen</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-18 22:45</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 League phase</div>
+                        <div>🌍 Champions League UEFA</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +204 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">3.15</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.45</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.35</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.92</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.68</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e205/ae3bdb88-443f-4b1e-9f28-70e1c54a3fe0.png?1758177900" alt="Logo">
+                                <span>Brugge</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/251d6e728fb9ae1d8a8a32df2e8e048b09868701.png?1758177900" alt="Logo">
+                                <span>Monaco</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-18 22:45</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 League phase</div>
+                        <div>🌍 Champions League UEFA</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +204 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.6</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.6</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.9</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e259/17c0c6f1a893305547a53dceed13978f4279b8bb.png?1758177900" alt="Logo">
+                                <span>Sporting Lisbon</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e281/dee243f28e1d07f7cb4a41b6ba04a11a6bf41be1.png?1758177900" alt="Logo">
+                                <span>Kairat Almaty</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-19 01:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 League phase</div>
+                        <div>🌍 Champions League UEFA</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +135 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.1</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">10.5</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">28</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.85</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.97</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.85</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.98</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e234/c1df74dee523397422e15abfd0aebb89be8de56c.png?1758177900" alt="Logo">
+                                <span>Eintracht Frankfurt</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e167/b53957c828e28d7fa6e36098789e89b7b7385f94.png?1758177900" alt="Logo">
+                                <span>Galatasaray</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-19 01:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 League phase</div>
+                        <div>🌍 Champions League UEFA</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.95</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.73</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2.1</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.65</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.25</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/5023fbdc24217b89ea0c8e7ea8070b99b21087e1.png?1758177900" alt="Logo">
+                                <span>Liverpool</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/138034b874e6688be7373c882b0e1b891be4f5df.png?1758177900" alt="Logo">
+                                <span>Everton</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-20 17:30</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +138 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.43</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">4.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">7.1</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.93</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.18</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.68</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/e14187cd86e142e6b4d91b16b97e8890a827d3ef.png?1758177900" alt="Logo">
+                                <span>Burnley</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e127/aa22c6c05ce6edecb26c3462fb2486d84345a1c0.png?1758177900" alt="Logo">
+                                <span>Nottingham Forest</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-20 20:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">3.35</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.4</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.17</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.95</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.85</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.4</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.58</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e161/2373cdf0c48aac380dc6ba7da6242b4675737f56.png?1758177900" alt="Logo">
+                                <span>West Ham</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/28e787f5ece77b6680ddff77e33b805064074743.png?1758177900" alt="Logo">
+                                <span>Crystal Palace</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-20 20:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.95</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.35</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.4</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.8</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.12</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.72</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e161/6a8310e06cfc7f2a135665b487c047f1098874c0.png?1758177900" alt="Logo">
+                                <span>Wolverhampton</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/f6bb8e8bf4e36cbeb02f13fa96f0281b6d5eea2f.png?1758177900" alt="Logo">
+                                <span>Leeds United</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-20 20:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.65</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.15</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.75</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">2.17</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.93</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/8eb7b7b05921e1a3e6313750a7e300309935d438.png?1758177900" alt="Logo">
+                                <span>Brighton</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/d23791ea566465fc7b36060995488d9557023ccf.png?1758177900" alt="Logo">
+                                <span>Tottenham</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-20 20:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.25</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.65</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3.05</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">2.05</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.77</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.65</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.25</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="https://sport.cdn-global-mst.com/storage/logo/competitor/c37cf10b7e0670d0e161/236a6ac8e190379fdccbb30a7760e6037bb8544f.png?1758177900" alt="Logo">
+                                <span>Manchester United</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/639564912ee8a7ef23a21f830181718fc8586643.png?1758177900" alt="Logo">
+                                <span>Chelsea</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-20 22:30</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2.7</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.65</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.45</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.92</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.88</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">1.8</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+                <div class="match-card">
+                    <div class="match-header">
+                        <div class="teams">
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e127/bced4bcb61247ea354e34adaf723312fc53ac2c9.png?1758177900" alt="Logo">
+                                <span>Fulham</span>
+                            </div>
+                            <span class="vs">VS</span>
+                            <div class="team">
+                                <img class="team-logo" src="/mcdn/storage/logo/competitor/c37cf10b7e0670d0e217/297f37933cd89d4a7eb3ee84174c7fe7d8dd4791.png?1758177900" alt="Logo">
+                                <span>Brentford</span>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    
+                    <div>⏰ 2025-09-21 01:00</div>
+                    
+                    <div class="match-info">
+                        <div>🏆 Premier League</div>
+                        <div>🌍 England</div>
+                        <div>⚽ Football</div>
+                        <div>🎲 +141 more markets</div>
+                    </div>
+                    
+                    <div class="odds-container">
+                        <div class="odds-section main-odds"><div class="odds-section-title">Main</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">2</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Draw</div>
+                                    <div class="odd-value">3.45</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">3.8</div>
+                                </div>
+                            </div><div class="odds-section total-odds"><div class="odds-section-title">Totals</div>
+                                <div class="odd">
+                                    <div class="odd-label">Over</div>
+                                    <div class="odd-value">1.93</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Under</div>
+                                    <div class="odd-value">1.87</div>
+                                </div>
+                            </div><div class="odds-section handicap-odds"><div class="odds-section-title">Handicap</div>
+                                <div class="odd">
+                                    <div class="odd-label">Home</div>
+                                    <div class="odd-value">1.45</div>
+                                </div>
+                            
+                                <div class="odd">
+                                    <div class="odd-label">Away</div>
+                                    <div class="odd-value">2.7</div>
+                                </div>
+                            </div>
+                    </div>
+                </div>
+            
+            </div>
+        </div>
+        
+        <div class="timestamp">
+            Last updated: 2025-09-18 12:46:26
+        </div>
+    </div>
+</body>
+</html>
